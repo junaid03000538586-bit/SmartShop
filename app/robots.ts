@@ -1,19 +1,18 @@
 import type { MetadataRoute } from "next";
-import { headers } from "next/headers";
+import { getSite } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const { url } = await getSite();
   return {
     rules: [
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/cart", "/checkout", "/account", "/order/", "/login", "/wishlist", "/search", "/debug"],
+        disallow: ["/admin", "/cart", "/checkout", "/account", "/order/", "/login", "/wishlist", "/search", "/track", "/debug"],
       },
     ],
-    sitemap: host ? `https://${host}/sitemap.xml` : undefined,
+    sitemap: url ? `${url}/sitemap.xml` : undefined,
   };
 }
