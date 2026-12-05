@@ -15,6 +15,18 @@ type Form = {
   sizes: string; colors: string; desc: string; feat: boolean; isNew: boolean; best: boolean;
 };
 
+const SLOW = "The server did not answer in time. Your internet may be slow, or the shop database may be paused (check supabase.com and tap Resume project). If it keeps happening, tap Fix login.";
+
+function withTimeout<T>(p: PromiseLike<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const id = setTimeout(() => reject(new Error("timeout")), ms);
+    p.then(
+      (v) => { clearTimeout(id); resolve(v); },
+      (e) => { clearTimeout(id); reject(e); }
+    );
+  });
+}
+
 const EMPTY: Form = { name: "", sku: "", cat: "", price: "", old: "", stock: "", sizes: "", colors: "", desc: "", feat: false, isNew: false, best: false };
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
@@ -97,6 +109,7 @@ export default function Admin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");
+  const [fail, setFail] = useState("");
   const [busy, setBusy] = useState(false);
   const [cats, setCats] = useState<Cat[]>([]);
   const [prods, setProds] = useState<Prod[]>([]);
@@ -121,17 +134,18 @@ export default function Admin() {
   }, []);
 
   const check = useCallback(async () => {
+    setFail("");
     try {
-      const { data: s } = await supabase.auth.getSession();
+      const { data: s } = await withTimeout(supabase.auth.getSession(), 15000);
       if (s.session) {
-        const { data, error } = await supabase.rpc("is_admin");
+        const { data, error } = await withTimeout(supabase.rpc("is_admin"), 15000);
         if (error) setMsg(error.message);
         setIsAdmin(data === true);
-        if (data === true) await load();
+        if (data === true) await withTimeout(load(), 20000);
         else if (!error) setMsg("This account is not an admin.");
       }
     } catch (e) {
-      setMsg("Could not load: " + (e as Error).message);
+      setFail((e as Error).message === "timeout" ? SLOW : "Could not load: " + (e as Error).message);
     } finally {
       setReady(true);
     }
@@ -140,14 +154,18 @@ export default function Admin() {
   useEffect(() => { check(); }, [check]);
 
   async function login() {
-    setBusy(true); setMsg("");
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setMsg(error.message);
-    else await check();
+    setBusy(true); setMsg(""); setFail("");
+    try {
+      const { error } = await withTimeout(supabase.auth.signInWithPassword({ email: email.trim(), password }), 15000);
+      if (error) setMsg(error.message);
+      else await check();
+    } catch {
+      setFail(SLOW);
+    }
     setBusy(false);
   }
   async function logout() {
-    await supabase.auth.signOut();
+    try { await withTimeout(supabase.auth.signOut(), 8000); } catch {}
     setIsAdmin(false); setProds([]); setMsg(""); setEditId(null);
   }
 
@@ -224,6 +242,7 @@ export default function Admin() {
         .adm .chk{display:flex;align-items:center;gap:8px;min-height:44px}
         .adm .chk input{width:24px;min-height:24px;margin:0}
         .adm .msg{background:#fbf3dc;border-radius:12px;padding:10px 14px;margin:12px 0}
+        .adm .bad{background:#fde8e6;color:#8a1c12;border-radius:12px;padding:10px 14px;margin:12px 0}
         .adm a.ord{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:999px;background:#c9a24b;color:#0b1f3a;font-weight:600;text-decoration:none}
         .adm .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 12px}
         .adm .thumbs>div{width:92px}
@@ -233,6 +252,15 @@ export default function Admin() {
       `}</style>
       <h1>Smart Shop Admin</h1>
       {msg && <div className="msg">{msg}</div>}
+      {fail && (
+        <div className="bad">
+          {fail}
+          <div className="row" style={{ marginTop: 10 }}>
+            <button className="gold" onClick={() => { setReady(false); check(); }}>Try again</button>
+            <a className="ord" href="/admin/reset">Fix login</a>
+          </div>
+        </div>
+      )}
       {!ready && <p>Loading…</p>}
 
       {ready && !isAdmin && (
@@ -241,7 +269,7 @@ export default function Admin() {
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
           <label>Password</label>
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-          <button className="gold" disabled={busy} onClick={login}>Log in</button>
+          <button className="gold" disabled={busy} onClick={login}>{busy ? "Please wait…" : "Log in"}</button>
         </div>
       )}
 
