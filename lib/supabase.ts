@@ -10,3 +10,4 @@ export function getSupabase() {
 
 // Yeh line bhi rehne dein taake koi aur file error na de
 export const supabase = getSupabase();
+ 
