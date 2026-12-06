@@ -6,7 +6,7 @@ const safeLock = async (name: string, acquireTimeout: number, fn: () => Promise<
     timeout = setTimeout(() => {
       console.warn('Auth lock timed out, proceeding anyway');
       resolve(true);
-    }, 4000); 
+    }, 4000);
   });
   try {
     const result = await Promise.race([fn(), lock]);
@@ -17,11 +17,16 @@ const safeLock = async (name: string, acquireTimeout: number, fn: () => Promise<
 };
 
 export const supabase = createClient(
-  'https://smartshop-proxy.onlineshopping.workers.dev', // Naya URL
+  'https://smartshop-proxy.onlineshopping.workers.dev',
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
   {
     auth: {
       lock: safeLock
+    },
+    global: {
+      headers: {
+        'x-client-info': 'SmartShop-Proxy'
+      }
     }
   }
 );
