@@ -1,27 +1,27 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from '@supabase/supabase-js';
 
-async function safeLock<R>(name: string, _acquireTimeout: number, fn: () => Promise<R>): Promise<R> {
-  const locks = typeof navigator !== "undefined" ? (navigator as unknown as { locks?: any }).locks : undefined;
-  if (!locks || typeof AbortController === "undefined") return fn();
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 4000);
-  let acquired = false;
+const safeLock = async (name: string, acquireTimeout: number, fn: () => Promise<any>) => {
+  let timeout: any;
+  const lock = new Promise((resolve) => {
+    timeout = setTimeout(() => {
+      console.warn('Auth lock timed out, proceeding anyway');
+      resolve(true);
+    }, 4000); 
+  });
   try {
-    return await locks.request(name, { signal: ctrl.signal }, async () => {
-      acquired = true;
-      clearTimeout(timer);
-      return fn();
-    });
-  } catch (e) {
-    if (!acquired && e instanceof Error && e.name === "AbortError") return fn();
-    throw e;
+    const result = await Promise.race([fn(), lock]);
+    return result;
   } finally {
-    clearTimeout(timer);
+    clearTimeout(timeout);
   }
-}
+};
 
 export const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  'https://smartshop-proxy.onlineshopping.workers.dev', // Naya URL
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-  { auth: { lock: safeLock } }
+  {
+    auth: {
+      lock: safeLock
+    }
+  }
 );
