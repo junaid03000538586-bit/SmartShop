@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Yeh function baqi saari files ke liye zaroori hai
 export function getSupabase() {
   return createClient(
     'https://smartshop-proxy.onlineshopping.workers.dev',
@@ -8,7 +7,4 @@ export function getSupabase() {
   );
 }
 
-// Yeh line bhi rehne dein taake koi aur file error na de
 export const supabase = getSupabase();
- 
- 
