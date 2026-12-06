@@ -17,16 +17,11 @@ const safeLock = async (name: string, acquireTimeout: number, fn: () => Promise<
 };
 
 export const supabase = createClient(
-  'https://smartshop-proxy.onlineshopping.workers.dev',
+  'https://smartshop.onlineshopping.workers.dev/api/proxy',
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
   {
     auth: {
       lock: safeLock
-    },
-    global: {
-      headers: {
-        'x-client-info': 'SmartShop-Proxy'
-      }
     }
   }
 );
