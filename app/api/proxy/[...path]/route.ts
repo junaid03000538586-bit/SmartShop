@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-export async function GET(request: NextRequest) {
-  const url = new URL(request.url);
-  const path = url.pathname.replace('/api/proxy', '');
-  const targetUrl = `https://jtvhfplaylsxyqumuihy.supabase.co${path}${url.search}`;
+export async function GET(request: NextRequest, { params }: { params: { path: string[] } }) {
+  const path = params.path.join('/');
+  const searchParams = request.nextUrl.searchParams.toString();
+  const targetUrl = `https://jtvhfplaylsxyqumuihy.supabase.co/${path}${searchParams ? `?${searchParams}` : ''}`;
 
   const response = await fetch(targetUrl, {
-    headers: request.headers,
+    headers: {
+      'apikey': process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '',
+      'Authorization': `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || ''}`,
+    },
   });
 
   const newHeaders = new Headers(response.headers);
