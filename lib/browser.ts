@@ -17,7 +17,7 @@ const safeLock = async (name: string, acquireTimeout: number, fn: () => Promise<
 };
 
 export const supabase = createClient(
-  'https://smartshop.onlineshopping.workers.dev/api/proxy',
+  'https://jtvhfplaylsxyqumuihy.supabase.co',
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
   {
     auth: {
